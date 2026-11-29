@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useScroll, useTransform, useInView, useMotionValue, useSpring } from "framer-motion";
 import {
   ArrowRight, Bot, BarChart3, Zap, Activity,
-  Target, Layers, TrendingUp, Shield, Bell,
+  Target, Layers, TrendingUp, Shield, Bell, FileSearch,
 } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 
@@ -878,13 +878,26 @@ function LandingPage() {
                 O acesso ao NC Performance Suite é restrito a colaboradores e
                 parceiros autorizados da NC Agência.
               </p>
-              <Link
-                to="/login"
-                className="group inline-flex items-center gap-3 rounded-full bg-red-600 px-12 py-5 text-[10.5px] font-black uppercase tracking-[0.2em] text-white transition-all hover:bg-red-500 hover:shadow-[0_0_70px_rgba(220,38,38,0.55)] hover:scale-[1.02] active:scale-[0.97]"
-              >
-                Acessar Portal Operacional
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Link
+                  to="/login"
+                  className="group inline-flex items-center gap-3 rounded-full bg-red-600 px-10 py-5 text-[10.5px] font-black uppercase tracking-[0.2em] text-white transition-all hover:bg-red-500 hover:shadow-[0_0_70px_rgba(220,38,38,0.55)] hover:scale-[1.02] active:scale-[0.97]"
+                >
+                  Acessar Portal Operacional
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  to="/relatorio-rapido"
+                  className="group inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[0.04] px-9 py-5 text-[10.5px] font-black uppercase tracking-[0.2em] text-white/90 backdrop-blur-md transition-all hover:border-red-500/50 hover:bg-red-500/10 hover:text-white hover:scale-[1.02] active:scale-[0.97]"
+                >
+                  <FileSearch className="h-4 w-4 text-red-400" />
+                  Relatório Rápido por Print
+                  <ArrowRight className="h-4 w-4 text-white/50 transition-transform group-hover:translate-x-1 group-hover:text-red-400" />
+                </Link>
+              </div>
+              <p className="mt-4 text-[10px] font-mono uppercase tracking-[0.2em] text-white/35">
+                Extração rápida por print sem login · apenas monta a mensagem
+              </p>
             </motion.div>
           </div>
         </section>

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as RelatorioRapidoRouteImport } from './routes/relatorio-rapido'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DeletionRouteImport } from './routes/deletion'
@@ -58,6 +59,11 @@ import { Route as AppCampanhasGraficoRouteImport } from './routes/_app/campanhas
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RelatorioRapidoRoute = RelatorioRapidoRouteImport.update({
+  id: '/relatorio-rapido',
+  path: '/relatorio-rapido',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/deletion': typeof DeletionRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/relatorio-rapido': typeof RelatorioRapidoRoute
   '/terms': typeof TermsRoute
   '/agente': typeof AppAgenteRoute
   '/auditoria': typeof AppAuditoriaRoute
@@ -331,6 +338,7 @@ export interface FileRoutesByTo {
   '/deletion': typeof DeletionRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/relatorio-rapido': typeof RelatorioRapidoRoute
   '/terms': typeof TermsRoute
   '/agente': typeof AppAgenteRoute
   '/auditoria': typeof AppAuditoriaRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/deletion': typeof DeletionRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/relatorio-rapido': typeof RelatorioRapidoRoute
   '/terms': typeof TermsRoute
   '/_app/agente': typeof AppAgenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/deletion'
     | '/login'
     | '/privacy'
+    | '/relatorio-rapido'
     | '/terms'
     | '/agente'
     | '/auditoria'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/deletion'
     | '/login'
     | '/privacy'
+    | '/relatorio-rapido'
     | '/terms'
     | '/agente'
     | '/auditoria'
@@ -520,6 +531,7 @@ export interface FileRouteTypes {
     | '/deletion'
     | '/login'
     | '/privacy'
+    | '/relatorio-rapido'
     | '/terms'
     | '/_app/agente'
     | '/_app/auditoria'
@@ -568,6 +580,7 @@ export interface RootRouteChildren {
   DeletionRoute: typeof DeletionRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
+  RelatorioRapidoRoute: typeof RelatorioRapidoRoute
   TermsRoute: typeof TermsRoute
   PSlugRoute: typeof PSlugRoute
   QSlugRoute: typeof QSlugRoute
@@ -580,6 +593,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/relatorio-rapido': {
+      id: '/relatorio-rapido'
+      path: '/relatorio-rapido'
+      fullPath: '/relatorio-rapido'
+      preLoaderRoute: typeof RelatorioRapidoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1011,6 +1031,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeletionRoute: DeletionRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
+  RelatorioRapidoRoute: RelatorioRapidoRoute,
   TermsRoute: TermsRoute,
   PSlugRoute: PSlugRoute,
   QSlugRoute: QSlugRoute,
