@@ -23,11 +23,16 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { subDays } from "date-fns";
+import { useTheme } from "./__root";
 import { extractPrintFn, type ExtractedAccountInfo } from "@/lib/ocr.functions";
 import { WhatsAppSendModal } from "@/components/WhatsAppSendModal";
-import { getCampaignSelectorResultDisplay } from "@/lib/metricsDomain";
+import { DateRangePicker } from "@/components/DateRangePicker";
+import { formatPeriodLabel, getCampaignSelectorResultDisplay } from "@/lib/metricsDomain";
 import {
   buildQuickReportMessage,
   detectQuickCampaignObjective,
@@ -53,6 +58,7 @@ export const Route = createFileRoute("/relatorio-rapido")({
 });
 
 function RelatorioRapidoPage() {
+  const { theme, toggleTheme } = useTheme();
   const extract = useServerFn(extractPrintFn);
 
   const [selectedPlatform, setSelectedPlatform] = useState<"meta" | "google" | null>(null);
@@ -68,7 +74,19 @@ function RelatorioRapidoPage() {
   const [detectedPlatform, setDetectedPlatform] = useState<"meta" | "google" | null>(null);
   const [clientName, setClientName] = useState("");
   const [periodText, setPeriodText] = useState(() => getCurrentMonthPeriodLabel());
+  const [dateRange, setDateRange] = useState<{ startDate: Date; endDate: Date }>(() => ({
+    startDate: subDays(new Date(), 29),
+    endDate: new Date(),
+  }));
   const [reportMode, setReportMode] = useState<QuickReportMode>("standard_auto");
+
+  const handleDateChange = (start: Date, end: Date) => {
+    setDateRange({ startDate: start, endDate: end });
+    const toIso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const info = formatPeriodLabel(toIso(start), toIso(end));
+    setPeriodText(info.label);
+  };
   const [salesRevenue, setSalesRevenue] = useState("");
   const [salesOrders, setSalesOrders] = useState("");
 
@@ -294,30 +312,14 @@ function RelatorioRapidoPage() {
   const isGoogle = selectedPlatform === "google" || detectedPlatform === "google";
 
   return (
-    <div
-      className="min-h-screen bg-[#06060C] text-white selection:bg-red-600/30"
-      style={{
-        backgroundImage:
-          "radial-gradient(circle, rgba(255,255,255,0.045) 1px, transparent 1px)",
-        backgroundSize: "28px 28px",
-      }}
-    >
-      {/* Subtle top glow */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] -z-0"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 0%, rgba(220,38,38,0.11) 0%, transparent 70%)",
-        }}
-      />
-
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/25">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#06060C]/90 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-3.5">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-white/70 hover:border-red-500/40 hover:bg-red-500/10 hover:text-white transition"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground transition"
               title="Voltar para a página inicial"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -326,28 +328,50 @@ function RelatorioRapidoPage() {
               <img
                 src="/assets/nc-logo.png"
                 alt="NC"
-                className="h-7 w-auto object-contain drop-shadow-[0_0_12px_rgba(220,38,38,0.35)]"
+                className="h-7 w-auto object-contain"
               />
               <div className="leading-none truncate">
-                <div className="font-black text-[13px] tracking-tight uppercase text-white">
+                <div className="font-black text-[13px] tracking-tight uppercase text-foreground">
                   NC Performance
                 </div>
-                <div className="text-[9px] font-mono font-bold uppercase tracking-[0.32em] text-red-500 mt-0.5">
+                <div className="text-[9px] font-mono font-bold uppercase tracking-[0.28em] text-primary mt-0.5">
                   Relatório Rápido
                 </div>
               </div>
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.18em] text-emerald-500">
               <ShieldCheck className="h-3 w-3" /> Sem Login • Não Salva no Banco
             </span>
 
+            {/* Alternador de Tema Claro / Escuro */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Alternar para modo claro" : "Alternar para modo escuro"}
+              title={theme === "dark" ? "Mudar para Modo Claro" : "Mudar para Modo Escuro"}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-[10px] font-black uppercase tracking-wider text-foreground hover:border-primary/40 hover:text-primary transition active:scale-95"
+            >
+              {theme === "dark" ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Claro</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-primary" />
+                  <span className="hidden sm:inline">Escuro</span>
+                </>
+              )}
+            </button>
+
             {(preview || hasExtracted) && (
               <button
+                type="button"
                 onClick={resetAll}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-white hover:border-red-500/40 hover:bg-red-500/10 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-foreground hover:border-primary/40 hover:text-primary transition"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Novo Print
               </button>
@@ -356,26 +380,27 @@ function RelatorioRapidoPage() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 py-10 pb-24 space-y-8">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10 pb-24 space-y-8">
         {/* Hero Header */}
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="h-6 w-6 rounded-lg bg-red-600/20 border border-red-500/30 flex items-center justify-center">
-              <FileSearch className="h-3.5 w-3.5 text-red-500" />
+            <div className="h-6 w-6 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center">
+              <FileSearch className="h-3.5 w-3.5 text-primary" />
             </div>
-            <p className="font-mono text-red-500 font-bold tracking-[0.25em] uppercase text-[10px]">
+            <p className="label-mono text-primary font-bold tracking-[0.22em] uppercase text-[10px]">
               Motor OCR Dedicado • Acesso Direto
             </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-white">
-            Gerador Rápido por{" "}
-            <span className="bg-gradient-to-r from-red-500 via-orange-400 to-red-500 bg-clip-text text-transparent">
-              Print.
-            </span>
+          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground">
+            Gerador Rápido por <span className="text-gradient">Print.</span>
           </h1>
-          <p className="text-sm text-zinc-400 max-w-2xl leading-relaxed">
-            Envie ou cole (<kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-mono text-white">Ctrl+V</kbd>) um print do Gerenciador do Meta Ads ou Google Ads.
-            Nossa IA lê as campanhas e monta a mensagem pronta para WhatsApp na hora — sem precisar logar e sem salvar dados no sistema.
+          <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
+            Envie ou cole (
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-[11px] font-mono font-bold text-foreground">
+              Ctrl+V
+            </kbd>
+            ) um print do Gerenciador do Meta Ads ou Google Ads. Nossa IA lê as campanhas e monta a
+            mensagem pronta para WhatsApp na hora — sem precisar logar e sem salvar dados no sistema.
           </p>
         </section>
 
@@ -387,41 +412,42 @@ function RelatorioRapidoPage() {
             className="space-y-4"
           >
             <div className="flex items-center gap-2 ml-1">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600/20 text-red-400 text-[10px] font-black">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 text-primary text-[10px] font-black">
                 1
               </span>
-              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Selecione a Plataforma do Print
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Meta Ads */}
               <button
+                type="button"
                 onClick={() => setSelectedPlatform("meta")}
-                className="group relative overflow-hidden rounded-2xl border-2 border-white/10 bg-white/[0.025] p-7 sm:p-8 text-left transition-all hover:border-[#0668E1]/50 hover:bg-[#0668E1]/[0.04] hover:scale-[1.01] active:scale-[0.99]"
+                className="glass-panel group relative overflow-hidden p-7 sm:p-8 text-left transition-all hover:border-[#0668E1]/60 hover:scale-[1.01] active:scale-[0.99]"
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-[#0668E1]/10 to-transparent opacity-0 group-hover:opacity-100 transition" />
                 <div className="relative z-10 flex flex-col gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-xl bg-[#0668E1]/15 flex items-center justify-center border border-[#0668E1]/25 group-hover:bg-[#0668E1]/25 transition">
-                      <Target className="h-6 w-6 text-[#3B82F6]" />
+                    <div className="h-12 w-12 rounded-xl bg-[#0668E1]/15 flex items-center justify-center border border-[#0668E1]/30">
+                      <Target className="h-6 w-6 text-[#0668E1] dark:text-[#60A5FA]" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-black text-white tracking-tight">Meta Ads</h3>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#3B82F6]">
+                      <h3 className="text-lg font-black text-foreground tracking-tight">Meta Ads</h3>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#0668E1] dark:text-[#60A5FA]">
                         Facebook & Instagram
                       </p>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                      Especialista em prints do Gerenciador de Anúncios da Meta. Extrai conversas iniciadas, leads, alcance, impressões e CPL com precisão.
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Especialista em prints do Gerenciador de Anúncios da Meta. Extrai conversas
+                      iniciadas, leads, alcance, impressões e CPL com precisão.
                     </p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {["Conversas", "Leads", "Alcance", "CPL", "Impressões"].map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-[#0668E1]/15 border border-[#0668E1]/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#60A5FA]"
+                          className="rounded-full bg-[#0668E1]/10 border border-[#0668E1]/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#0668E1] dark:text-[#60A5FA]"
                         >
                           {tag}
                         </span>
@@ -433,31 +459,34 @@ function RelatorioRapidoPage() {
 
               {/* Google Ads */}
               <button
+                type="button"
                 onClick={() => setSelectedPlatform("google")}
-                className="group relative overflow-hidden rounded-2xl border-2 border-white/10 bg-white/[0.025] p-7 sm:p-8 text-left transition-all hover:border-[#4285F4]/50 hover:bg-[#4285F4]/[0.04] hover:scale-[1.01] active:scale-[0.99]"
+                className="glass-panel group relative overflow-hidden p-7 sm:p-8 text-left transition-all hover:border-[#4285F4]/60 hover:scale-[1.01] active:scale-[0.99]"
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-[#4285F4]/10 to-transparent opacity-0 group-hover:opacity-100 transition" />
                 <div className="relative z-10 flex flex-col gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-xl bg-[#4285F4]/15 flex items-center justify-center border border-[#4285F4]/25 group-hover:bg-[#4285F4]/25 transition">
-                      <Globe className="h-6 w-6 text-[#60A5FA]" />
+                    <div className="h-12 w-12 rounded-xl bg-[#4285F4]/15 flex items-center justify-center border border-[#4285F4]/30">
+                      <Globe className="h-6 w-6 text-[#2563EB] dark:text-[#60A5FA]" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-black text-white tracking-tight">Google Ads</h3>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#60A5FA]">
+                      <h3 className="text-lg font-black text-foreground tracking-tight">
+                        Google Ads
+                      </h3>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#2563EB] dark:text-[#60A5FA]">
                         Search, Display & Performance Max
                       </p>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                      Especialista em prints do painel Google Ads. Extrai CPC, CPM, CTR, conversões, tipo de campanha e custo total.
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Especialista em prints do painel Google Ads. Extrai CPC, CPM, CTR, conversões,
+                      tipo de campanha e custo total.
                     </p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {["CPC", "CPM", "CTR", "Conversões", "Cliques", "PMax"].map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-[#4285F4]/15 border border-[#4285F4]/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#93C5FD]"
+                          className="rounded-full bg-[#4285F4]/10 border border-[#4285F4]/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#2563EB] dark:text-[#93C5FD]"
                         >
                           {tag}
                         </span>
@@ -475,14 +504,12 @@ function RelatorioRapidoPage() {
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden shadow-2xl"
+            className="glass-panel overflow-hidden"
           >
             {/* Barra de contexto */}
             <div
-              className={`flex items-center justify-between px-6 py-3.5 border-b ${
-                isGoogle
-                  ? "border-[#4285F4]/20 bg-[#4285F4]/[0.05]"
-                  : "border-[#0668E1]/20 bg-[#0668E1]/[0.05]"
+              className={`flex items-center justify-between px-6 py-3.5 border-b border-border ${
+                isGoogle ? "bg-[#4285F4]/[0.06]" : "bg-[#0668E1]/[0.06]"
               }`}
             >
               <div className="flex items-center gap-3">
@@ -492,27 +519,24 @@ function RelatorioRapidoPage() {
                   }`}
                 >
                   {isGoogle ? (
-                    <Globe className="h-4 w-4 text-[#60A5FA]" />
+                    <Globe className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
                   ) : (
-                    <Target className="h-4 w-4 text-[#3B82F6]" />
+                    <Target className="h-4 w-4 text-[#0668E1] dark:text-[#60A5FA]" />
                   )}
                 </div>
                 <div>
-                  <p
-                    className={`text-xs font-black uppercase tracking-widest ${
-                      isGoogle ? "text-[#60A5FA]" : "text-[#3B82F6]"
-                    }`}
-                  >
+                  <p className="text-xs font-black uppercase tracking-widest text-foreground">
                     {isGoogle ? "Motor Google Ads" : "Motor Meta Ads"}
                   </p>
-                  <p className="text-[10px] text-zinc-400">
+                  <p className="text-[10px] text-muted-foreground">
                     Envie ou cole (Ctrl+V) o print da tabela de campanhas
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={resetAll}
-                className="text-[10px] font-bold text-zinc-400 hover:text-white transition uppercase tracking-widest"
+                className="text-[10px] font-bold text-muted-foreground hover:text-foreground transition uppercase tracking-widest"
               >
                 ← Trocar plataforma
               </button>
@@ -529,25 +553,25 @@ function RelatorioRapidoPage() {
                   onDrop={onDrop}
                   className={`group relative flex cursor-pointer flex-col items-center justify-center gap-5 rounded-2xl border-2 border-dashed py-20 px-6 transition ${
                     isDragging
-                      ? "border-red-500 bg-red-500/10"
-                      : "border-white/15 bg-black/30 hover:border-red-500/50 hover:bg-red-500/[0.03]"
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-background/60 hover:border-primary/50 hover:bg-primary/[0.03]"
                   }`}
                 >
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/10 transition group-hover:scale-110 group-hover:bg-red-600 group-hover:border-red-500 group-hover:text-white shadow-lg">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary border border-border text-foreground transition group-hover:scale-110 group-hover:bg-primary group-hover:border-primary group-hover:text-primary-foreground shadow-md">
                     <UploadIcon className="h-7 w-7" />
                   </div>
                   <div className="text-center space-y-1.5">
-                    <p className="text-lg font-bold text-white">
+                    <p className="text-lg font-bold text-foreground">
                       Arraste seu print do {isGoogle ? "Google Ads" : "Meta Ads"} aqui
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-muted-foreground">
                       Clique para selecionar um arquivo ou pressione{" "}
-                      <span className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                      <span className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] font-bold text-foreground">
                         <ClipboardPaste className="h-3 w-3" /> Ctrl+V
                       </span>{" "}
                       para colar direto da área de transferência
                     </p>
-                    <p className="pt-1 text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">
+                    <p className="pt-1 text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
                       PNG, JPG ou WEBP • Alta Resolução Recomendada
                     </p>
                   </div>
@@ -555,15 +579,16 @@ function RelatorioRapidoPage() {
                 </label>
               ) : (
                 <div className="space-y-6">
-                  <div className="relative group overflow-hidden rounded-2xl border border-white/10 bg-black/60 shadow-2xl">
+                  <div className="relative group overflow-hidden rounded-2xl border border-border bg-muted/40 shadow-lg">
                     <img
                       src={preview}
                       alt="Prévia do print enviado"
                       className="max-h-[480px] w-full object-contain"
                     />
                     <button
+                      type="button"
                       onClick={resetImageOnly}
-                      className="absolute right-4 top-4 rounded-xl bg-black/80 border border-white/15 p-2.5 text-white backdrop-blur hover:bg-red-600 hover:border-red-500 transition"
+                      className="absolute right-4 top-4 rounded-xl bg-card/95 border border-border p-2.5 text-foreground shadow-md hover:bg-destructive hover:border-destructive hover:text-destructive-foreground transition"
                       title="Remover imagem e enviar outra"
                     >
                       <X className="h-5 w-5" />
@@ -571,23 +596,22 @@ function RelatorioRapidoPage() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={runExtraction}
                     disabled={loading}
-                    className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-red-600 to-orange-500 p-[1px] transition hover:scale-[1.005] active:scale-[0.99] disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-3 rounded-xl bg-primary px-8 py-4 text-sm font-black uppercase tracking-widest text-primary-foreground shadow-glow transition hover:opacity-95 hover:scale-[1.005] active:scale-[0.99] disabled:opacity-60"
                   >
-                    <div className="flex w-full items-center justify-center gap-3 rounded-[11px] bg-[#0B0B12]/90 px-8 py-4 text-sm font-black uppercase tracking-widest text-white group-hover:bg-transparent transition">
-                      {loading ? (
-                        <>
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                          Extraindo campanhas via {isGoogle ? "Google Engine" : "Meta Engine"}…
-                        </>
-                      ) : (
-                        <>
-                          <Zap className="h-5 w-5 fill-current" />
-                          Extrair e Montar Relatório ({isGoogle ? "Google Ads" : "Meta Ads"})
-                        </>
-                      )}
-                    </div>
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        Extraindo campanhas via {isGoogle ? "Google Engine" : "Meta Engine"}…
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="h-5 w-5 fill-current" />
+                        Extrair e Montar Relatório ({isGoogle ? "Google Ads" : "Meta Ads"})
+                      </>
+                    )}
                   </button>
                 </div>
               )}
@@ -604,34 +628,36 @@ function RelatorioRapidoPage() {
               className="space-y-6"
             >
               {/* Banner de status da extração */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-4">
+              <div className="glass-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="h-10 w-10 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <div className="h-10 w-10 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
                     <Check className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="font-display text-lg font-bold text-white flex items-center gap-2 flex-wrap">
+                    <h2 className="font-display text-lg font-bold text-foreground flex items-center gap-2 flex-wrap">
                       {campaigns.length} Campanha(s) Extraída(s)
                       <span
                         className={`inline-flex rounded px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${
                           isGoogle
-                            ? "bg-[#4285F4]/20 text-[#60A5FA] border border-[#4285F4]/30"
-                            : "bg-red-500/20 text-red-400 border border-red-500/30"
+                            ? "bg-[#4285F4]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#4285F4]/30"
+                            : "bg-primary/15 text-primary border border-primary/30"
                         }`}
                       >
                         {isGoogle ? "Google Ads" : "Meta Ads"}
                       </span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400">
-                      Ajuste cliente, período, modelo ou objetivos abaixo — a mensagem atualiza em tempo real.
+                    <p className="text-xs text-muted-foreground">
+                      Ajuste cliente, período, modelo ou objetivos abaixo — a mensagem atualiza em
+                      tempo real.
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
+                    type="button"
                     onClick={() => setShowRawTable((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:text-white hover:bg-white/[0.08] transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-secondary-foreground hover:border-primary/40 transition"
                   >
                     {showRawTable ? (
                       <>
@@ -644,8 +670,9 @@ function RelatorioRapidoPage() {
                     )}
                   </button>
                   <button
+                    type="button"
                     onClick={resetImageOnly}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:text-white hover:bg-white/[0.08] transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-secondary-foreground hover:border-primary/40 transition"
                   >
                     <UploadIcon className="h-3.5 w-3.5" /> Trocar Print
                   </button>
@@ -654,11 +681,11 @@ function RelatorioRapidoPage() {
 
               {/* Tabela OCR Detalhada (opcional/expansível) */}
               {showRawTable && campaigns.length > 0 && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.025] overflow-hidden">
+                <div className="glass-panel overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-white/5 bg-white/[0.02] text-left text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                        <tr className="border-b border-border bg-secondary/60 text-left text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                           <th className="px-5 py-3.5">Campanha</th>
                           <th className="px-4 py-3.5 text-right">Custo</th>
                           <th className="px-4 py-3.5 text-right">Impressões</th>
@@ -667,37 +694,39 @@ function RelatorioRapidoPage() {
                             <>
                               <th className="px-4 py-3.5 text-right">CPC</th>
                               <th className="px-4 py-3.5 text-right">Conversões</th>
-                              <th className="px-5 py-3.5 text-right text-red-400">Custo/Conv</th>
+                              <th className="px-5 py-3.5 text-right text-primary">Custo/Conv</th>
                             </>
                           ) : (
                             <>
                               <th className="px-4 py-3.5 text-right">Alcance</th>
                               <th className="px-4 py-3.5 text-right">Resultado</th>
-                              <th className="px-5 py-3.5 text-right text-red-400">CPL/CPA</th>
+                              <th className="px-5 py-3.5 text-right text-primary">CPL/CPA</th>
                             </>
                           )}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5">
+                      <tbody className="divide-y divide-border">
                         {campaigns.map((c) => (
-                          <tr key={c.id} className="hover:bg-white/[0.02]">
-                            <td className="px-5 py-3 text-xs font-bold text-white">{c.name}</td>
-                            <td className="px-4 py-3 text-right font-mono text-xs">{fmtBRLWithSymbol(c.cost)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-xs text-zinc-400">
+                          <tr key={c.id} className="hover:bg-muted/40 transition">
+                            <td className="px-5 py-3 text-xs font-bold text-foreground">{c.name}</td>
+                            <td className="px-4 py-3 text-right font-mono text-xs text-foreground">
+                              {fmtBRLWithSymbol(c.cost)}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
                               {c.impressions.toLocaleString("pt-BR")}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-xs text-zinc-400">
+                            <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
                               {c.clicks.toLocaleString("pt-BR")}
                             </td>
                             {isGoogle ? (
                               <>
-                                <td className="px-4 py-3 text-right font-mono text-xs text-zinc-400">
+                                <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
                                   {c.cpc != null ? fmtBRLWithSymbol(c.cpc) : "—"}
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-white">
+                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-foreground">
                                   {c.conversions.toLocaleString("pt-BR")}
                                 </td>
-                                <td className="px-5 py-3 text-right font-mono text-xs font-black text-red-400">
+                                <td className="px-5 py-3 text-right font-mono text-xs font-black text-primary">
                                   {c.cpl != null
                                     ? fmtBRLWithSymbol(c.cpl)
                                     : c.conversions > 0 && c.cost > 0
@@ -707,18 +736,18 @@ function RelatorioRapidoPage() {
                               </>
                             ) : (
                               <>
-                                <td className="px-4 py-3 text-right font-mono text-xs text-zinc-400">
+                                <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
                                   {c.reach.toLocaleString("pt-BR")}
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-white">
+                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-foreground">
                                   {c.conversions.toLocaleString("pt-BR")}
                                   {c.resultType && (
-                                    <span className="block text-[8px] font-bold uppercase text-zinc-500">
+                                    <span className="block text-[9px] font-bold uppercase text-muted-foreground">
                                       {c.resultType}
                                     </span>
                                   )}
                                 </td>
-                                <td className="px-5 py-3 text-right font-mono text-xs font-black text-red-400">
+                                <td className="px-5 py-3 text-right font-mono text-xs font-black text-primary">
                                   {c.cpl != null
                                     ? fmtBRLWithSymbol(c.cpl)
                                     : c.conversions > 0 && c.cost > 0
@@ -736,16 +765,18 @@ function RelatorioRapidoPage() {
               )}
 
               {campaigns.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center space-y-4">
-                  <p className="text-base font-bold text-white">
+                <div className="glass-panel p-10 text-center space-y-4">
+                  <p className="text-base font-bold text-foreground">
                     Nenhuma campanha foi detectada neste print.
                   </p>
-                  <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                    Verifique se escolheu a plataforma correta ({isGoogle ? "Google Ads" : "Meta Ads"}) e envie uma captura nítida mostrando as colunas de nome, custo e resultados.
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                    Verifique se escolheu a plataforma correta ({isGoogle ? "Google Ads" : "Meta Ads"}) e
+                    envie uma captura nítida mostrando as colunas de nome, custo e resultados.
                   </p>
                   <button
+                    type="button"
                     onClick={resetImageOnly}
-                    className="inline-flex items-center gap-2 rounded-full bg-red-600 px-6 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-red-500 transition"
+                    className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-black uppercase tracking-widest text-primary-foreground hover:opacity-90 transition"
                   >
                     Enviar Outro Print
                   </button>
@@ -755,16 +786,16 @@ function RelatorioRapidoPage() {
                   {/* COLUNA ESQUERDA: Parâmetros + Lista de Campanhas */}
                   <div className="lg:col-span-7 space-y-6">
                     {/* Card 1: Parâmetros */}
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 space-y-5">
-                      <div className="flex items-center gap-2.5 border-b border-white/5 pb-3">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600/20 text-red-400 text-[10px] font-black">
+                    <div className="glass-panel p-5 sm:p-6 space-y-5">
+                      <div className="flex items-center gap-2.5 border-b border-border pb-3">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary text-[10px] font-black">
                           1
                         </span>
                         <div>
-                          <h3 className="text-xs font-black uppercase tracking-widest text-white">
+                          <h3 className="text-xs font-black uppercase tracking-widest text-foreground">
                             Parâmetros da Mensagem
                           </h3>
-                          <p className="text-[10px] text-zinc-400">
+                          <p className="text-[11px] text-muted-foreground">
                             Defina loja, período e formato do relatório.
                           </p>
                         </div>
@@ -772,37 +803,49 @@ function RelatorioRapidoPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 block ml-1">
+                          <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block ml-1">
                             Loja / Nome do Cliente
                           </label>
                           <input
                             value={clientName}
                             onChange={(e) => setClientName(e.target.value)}
                             placeholder="Ex: LumaCar"
-                            className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm font-bold text-white placeholder:text-zinc-600 focus:outline-none focus:border-red-500/60"
+                            className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 block ml-1">
-                            Período do Relatório
+                          <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block ml-1">
+                            Período do Relatório (Texto Livre)
                           </label>
                           <input
                             value={periodText}
                             onChange={(e) => setPeriodText(e.target.value)}
                             placeholder="Ex: NOVEMBRO 2026"
-                            className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm font-bold text-white placeholder:text-zinc-600 focus:outline-none focus:border-red-500/60"
+                            className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 block ml-1">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block ml-1">
+                          Janela de Tempo (Calendário)
+                        </label>
+                        <DateRangePicker
+                          startDate={dateRange.startDate}
+                          endDate={dateRange.endDate}
+                          onChange={handleDateChange}
+                          className="w-full"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block ml-1">
                           Modelo do Relatório
                         </label>
                         <select
                           value={reportMode}
                           onChange={(e) => setReportMode(e.target.value as QuickReportMode)}
-                          className="w-full rounded-xl border border-white/10 bg-[#0D0D15] px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-red-500/60"
+                          className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
                         >
                           <option value="standard_auto">
                             ⭐ Padrão NC (Veículos / Leads / Consignado)
@@ -820,32 +863,32 @@ function RelatorioRapidoPage() {
 
                       {/* Campos extras para Modo E-commerce / Cardápio / Delivery */}
                       {reportMode === "ecommerce_sales" && (
-                        <div className="rounded-xl border border-red-500/25 bg-red-500/[0.04] p-4 space-y-3">
-                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white">
-                            <ShoppingBag className="h-3.5 w-3.5 text-red-400" />
+                        <div className="rounded-xl border border-primary/30 bg-primary/[0.05] p-4 space-y-3">
+                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-foreground">
+                            <ShoppingBag className="h-3.5 w-3.5 text-primary" />
                             Fechamento do Site / Cardápio
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-widest text-emerald-400 block mb-1">
+                              <label className="text-[9px] font-black uppercase tracking-widest text-emerald-500 block mb-1">
                                 Faturamento Líquido (R$)
                               </label>
                               <input
                                 value={salesRevenue}
                                 onChange={(e) => setSalesRevenue(e.target.value)}
                                 placeholder="Ex: 25.538,08"
-                                className="w-full rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs font-mono font-bold text-emerald-300 focus:outline-none focus:border-emerald-400"
+                                className="w-full rounded-lg border border-emerald-500/40 bg-background px-3 py-2 text-xs font-mono font-bold text-foreground focus:outline-none focus:border-emerald-500"
                               />
                             </div>
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-widest text-red-400 block mb-1">
+                              <label className="text-[9px] font-black uppercase tracking-widest text-primary block mb-1">
                                 Pedidos Finalizados
                               </label>
                               <input
                                 value={salesOrders}
                                 onChange={(e) => setSalesOrders(e.target.value)}
                                 placeholder="Ex: 244"
-                                className="w-full rounded-lg border border-red-500/30 bg-red-950/25 px-3 py-2 text-xs font-mono font-bold text-white focus:outline-none focus:border-red-400"
+                                className="w-full rounded-lg border border-primary/40 bg-background px-3 py-2 text-xs font-mono font-bold text-foreground focus:outline-none focus:border-primary"
                               />
                             </div>
                           </div>
@@ -864,12 +907,12 @@ function RelatorioRapidoPage() {
                                 ? ((orders / visits) * 100).toFixed(2).replace(".", ",")
                                 : "0,00";
                             return (
-                              <div className="flex items-center justify-between flex-wrap gap-2 rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-[11px]">
-                                <span className="flex items-center gap-1.5 text-zinc-400">
-                                  <Sparkles className="h-3.5 w-3.5 text-red-400" />
+                              <div className="flex items-center justify-between flex-wrap gap-2 rounded-lg bg-background/80 border border-border px-3 py-2 text-[11px]">
+                                <span className="flex items-center gap-1.5 text-muted-foreground">
+                                  <Sparkles className="h-3.5 w-3.5 text-primary" />
                                   {orders} pedidos ÷ {visits} visualizações × 100
                                 </span>
-                                <span className="font-mono font-black text-red-400">
+                                <span className="font-mono font-black text-primary">
                                   Taxa: {taxa}%
                                 </span>
                               </div>
@@ -880,41 +923,43 @@ function RelatorioRapidoPage() {
                     </div>
 
                     {/* Card 2: Lista de Campanhas */}
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+                    <div className="glass-panel p-5 sm:p-6 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600/20 text-red-400 text-[10px] font-black">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary text-[10px] font-black">
                             2
                           </span>
                           <div>
-                            <h3 className="text-xs font-black uppercase tracking-widest text-white flex items-center gap-2">
+                            <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-2">
                               Campanhas no Relatório
-                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-mono text-zinc-300">
+                              <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-mono text-secondary-foreground border border-border">
                                 {selectedCampaigns.length}/{campaigns.length}
                               </span>
                             </h3>
-                            <p className="text-[10px] text-zinc-400">
+                            <p className="text-[11px] text-muted-foreground">
                               Marque as campanhas, edite o nome ou ajuste o objetivo.
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
+                            type="button"
                             onClick={() => handleToggleSelectAll(true)}
-                            className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-[9px] font-black uppercase text-white hover:bg-white/10 transition"
+                            className="rounded-lg bg-secondary border border-border px-2.5 py-1 text-[9px] font-black uppercase text-secondary-foreground hover:border-primary/40 transition"
                           >
                             Marcar Todas
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleSelectAll(false)}
-                            className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-[9px] font-black uppercase text-zinc-400 hover:bg-white/10 hover:text-white transition"
+                            className="rounded-lg bg-secondary/60 border border-border px-2.5 py-1 text-[9px] font-black uppercase text-muted-foreground hover:text-foreground transition"
                           >
                             Limpar
                           </button>
                         </div>
                       </div>
 
-                      <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                      <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
                         {campaigns.map((c) => {
                           const selectorDisplay = getCampaignSelectorResultDisplay({
                             id: c.id,
@@ -931,17 +976,18 @@ function RelatorioRapidoPage() {
                               key={c.id}
                               className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border transition ${
                                 c.selected
-                                  ? "bg-red-500/[0.04] border-red-500/25"
-                                  : "bg-black/30 border-white/5 opacity-60"
+                                  ? "bg-primary/[0.04] border-primary/30"
+                                  : "bg-muted/30 border-border opacity-65"
                               }`}
                             >
                               <div className="flex items-center gap-3 flex-1 min-w-0">
                                 <button
+                                  type="button"
                                   onClick={() => handleToggleSelect(c.id)}
                                   className={`h-5 w-5 rounded border-2 flex items-center justify-center transition shrink-0 ${
                                     c.selected
-                                      ? "bg-red-600 border-red-600 text-white"
-                                      : "border-white/20 hover:border-red-500/60"
+                                      ? "bg-primary border-primary text-primary-foreground"
+                                      : "border-border bg-background hover:border-primary/60"
                                   }`}
                                   title={c.selected ? "Remover do relatório" : "Incluir no relatório"}
                                 >
@@ -952,9 +998,9 @@ function RelatorioRapidoPage() {
                                     type="text"
                                     value={c.name}
                                     onChange={(e) => handleUpdateCampaignName(c.id, e.target.value)}
-                                    className="w-full text-xs font-bold text-white bg-transparent hover:bg-white/5 focus:bg-black/70 border border-transparent hover:border-white/10 focus:border-red-500/50 rounded-lg px-2 py-1 focus:outline-none transition"
+                                    className="w-full text-xs font-bold text-foreground bg-background/70 border border-border focus:border-primary rounded-lg px-2.5 py-1.5 focus:outline-none transition"
                                   />
-                                  <p className="text-[10px] text-zinc-400 font-mono mt-0.5 px-2">
+                                  <p className="text-[10px] text-muted-foreground font-mono mt-1 px-1">
                                     {selectorDisplay.summaryText}
                                   </p>
                                 </div>
@@ -963,10 +1009,12 @@ function RelatorioRapidoPage() {
                               <select
                                 value={c.objective}
                                 onChange={(e) => handleUpdateObjective(c.id, e.target.value)}
-                                className="rounded-lg border border-white/10 bg-[#0D0D15] px-2.5 py-2 text-[10px] font-bold text-white focus:outline-none focus:border-red-500/50 w-full sm:w-44 shrink-0"
+                                className="rounded-lg border border-border bg-background px-2.5 py-2 text-[11px] font-bold text-foreground focus:outline-none focus:border-primary w-full sm:w-48 shrink-0"
                               >
                                 <optgroup label="🚗 Veículos / Leads">
-                                  <option value="🚗 Mensagens nos veículos">🚗 Mensagens nos veículos</option>
+                                  <option value="🚗 Mensagens nos veículos">
+                                    🚗 Mensagens nos veículos
+                                  </option>
                                   <option value="🚗 Consignado">🚗 Campanha de Consignado</option>
                                   <option value="💬 Mensagens">💬 Mensagens / WhatsApp</option>
                                   <option value="📧 Cadastros / Leads">📧 Cadastros / Leads</option>
@@ -974,13 +1022,19 @@ function RelatorioRapidoPage() {
                                 <optgroup label="📱 Perfil / Tráfego">
                                   <option value="📱 Visitas ao Perfil">📱 Visitas ao Perfil</option>
                                   <option value="👆 Cliques no Link">👆 Cliques no Link</option>
-                                  <option value="🌐 Visualizações na Página">🌐 Visualizações na Página</option>
+                                  <option value="🌐 Visualizações na Página">
+                                    🌐 Visualizações na Página
+                                  </option>
                                 </optgroup>
                                 <optgroup label="🛒 Vendas / Cardápio">
-                                  <option value="💳 Conversões / Compras">💳 Conversões / Compras</option>
+                                  <option value="💳 Conversões / Compras">
+                                    💳 Conversões / Compras
+                                  </option>
                                 </optgroup>
                                 <optgroup label="👁️ Alcance / Topo">
-                                  <option value="👁️ Alcance e Impressões">👁️ Alcance e Impressões</option>
+                                  <option value="👁️ Alcance e Impressões">
+                                    👁️ Alcance e Impressões
+                                  </option>
                                   <option value="▶️ Thru-Play">▶️ Thru-Play (Vídeo)</option>
                                   <option value="🔥 Engajamento">🔥 Engajamento</option>
                                   <option value="🎯 Outros">🎯 Outros</option>
@@ -997,45 +1051,45 @@ function RelatorioRapidoPage() {
                   <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
                     {/* Mini KPIs */}
                     <div className="grid grid-cols-3 gap-2.5">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[9px] font-black uppercase tracking-wider text-zinc-400">
+                      <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+                        <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
                           Investido
                         </p>
-                        <p className="text-sm font-mono font-black text-red-400 mt-0.5 truncate">
+                        <p className="text-sm font-mono font-black text-primary mt-0.5 truncate">
                           {fmtBRLWithSymbol(totalCost)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[9px] font-black uppercase tracking-wider text-zinc-400">
+                      <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+                        <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
                           Alcance
                         </p>
-                        <p className="text-sm font-mono font-black text-white mt-0.5 truncate">
+                        <p className="text-sm font-mono font-black text-foreground mt-0.5 truncate">
                           {totalReach > 0 ? totalReach.toLocaleString("pt-BR") : "—"}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[9px] font-black uppercase tracking-wider text-zinc-400">
+                      <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+                        <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
                           Impressões
                         </p>
-                        <p className="text-sm font-mono font-black text-white mt-0.5 truncate">
+                        <p className="text-sm font-mono font-black text-foreground mt-0.5 truncate">
                           {totalImpressions > 0 ? totalImpressions.toLocaleString("pt-BR") : "—"}
                         </p>
                       </div>
                     </div>
 
                     {/* Caixa da Mensagem Pronta */}
-                    <div className="rounded-2xl border border-red-500/25 bg-white/[0.03] p-5 space-y-4 shadow-2xl">
-                      <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-3">
+                    <div className="glass-panel p-5 space-y-4 border-primary/30">
+                      <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
                             3
                           </span>
                           <div>
-                            <h3 className="text-xs font-black uppercase tracking-widest text-white flex items-center gap-1.5">
-                              <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
+                            <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-1.5">
+                              <Smartphone className="h-3.5 w-3.5 text-emerald-500" />
                               Mensagem Pronta
                             </h3>
-                            <p className="text-[10px] text-zinc-400">
+                            <p className="text-[11px] text-muted-foreground">
                               Formatada para WhatsApp • Editável
                             </p>
                           </div>
@@ -1049,7 +1103,7 @@ function RelatorioRapidoPage() {
                               setGeneratedText(autoMessage);
                               toast.info("Mensagem restaurada automaticamente.");
                             }}
-                            className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-amber-300 hover:bg-amber-500/25 transition"
+                            className="rounded-lg bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-amber-400 hover:bg-amber-500/25 transition"
                           >
                             Regenerar
                           </button>
@@ -1057,8 +1111,9 @@ function RelatorioRapidoPage() {
                       </div>
 
                       {isTextManuallyEdited && (
-                        <p className="text-[10px] text-amber-400 font-semibold">
-                          Edição manual ativa — clique em “Regenerar” para sincronizar novamente com os campos.
+                        <p className="text-[11px] text-amber-500 font-semibold">
+                          Edição manual ativa — clique em “Regenerar” para sincronizar novamente com
+                          os campos.
                         </p>
                       )}
 
@@ -1070,18 +1125,19 @@ function RelatorioRapidoPage() {
                         }}
                         rows={17}
                         placeholder="Selecione ao menos uma campanha para montar a mensagem..."
-                        className="w-full rounded-xl border border-white/10 bg-black/60 p-4 text-xs font-mono text-emerald-400 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/50 resize-y whitespace-pre leading-relaxed"
+                        className="w-full rounded-xl border border-border bg-background p-4 text-xs font-mono text-emerald-600 dark:text-emerald-400 placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-y whitespace-pre leading-relaxed"
                       />
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <button
+                          type="button"
                           onClick={handleCopy}
                           disabled={!generatedText}
-                          className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-xs font-black uppercase tracking-wider text-white hover:bg-white/[0.12] transition active:scale-[0.98] disabled:opacity-40"
+                          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-xs font-black uppercase tracking-wider text-secondary-foreground hover:border-primary/40 transition active:scale-[0.98] disabled:opacity-40"
                         >
                           {copied ? (
                             <>
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Copiado!
+                              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Copiado!
                             </>
                           ) : (
                             <>
@@ -1090,6 +1146,7 @@ function RelatorioRapidoPage() {
                           )}
                         </button>
                         <button
+                          type="button"
                           onClick={() => {
                             if (!generatedText) {
                               toast.warning("Selecione pelo menos uma campanha.");
@@ -1098,14 +1155,15 @@ function RelatorioRapidoPage() {
                             setIsWhatsAppModalOpen(true);
                           }}
                           disabled={!generatedText}
-                          className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] px-4 py-3 text-xs font-black uppercase tracking-wider text-black transition hover:scale-[1.01] active:scale-[0.98] disabled:opacity-40"
+                          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-3 text-xs font-black uppercase tracking-wider text-white transition hover:scale-[1.01] active:scale-[0.98] disabled:opacity-40"
                         >
                           <Send className="h-4 w-4 fill-current" /> Enviar WhatsApp
                         </button>
                       </div>
 
-                      <p className="text-[10px] text-zinc-500 text-center leading-relaxed">
-                        Modo rápido sem login: nada é salvo no banco de dados. Copie ou envie diretamente pelo WhatsApp.
+                      <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
+                        Modo rápido sem login: nada é salvo no banco de dados. Copie ou envie
+                        diretamente pelo WhatsApp.
                       </p>
                     </div>
                   </div>
