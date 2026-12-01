@@ -1506,17 +1506,29 @@ function RelatoriosPage() {
         c.objective.includes("Cliques") ||
         /clique.*link|link.*click|trafego.*nc|canal.*wpp/i.test(c.name);
 
+      const isLeadForm = (c: CampaignData) =>
+        !isConsignado(c) &&
+        (c.resultType === "LEADS" ||
+          c.objective.includes("Cadastros") ||
+          c.objective.includes("Leads") ||
+          /cadastro|formul[aá]rio|\bleads?\b/i.test(c.resultType || "")) &&
+        !c.objective.includes("Mensagens") &&
+        !c.objective.includes("WhatsApp") &&
+        !c.objective.includes("veículo") &&
+        !c.objective.includes("veiculo");
+
       const isCarMsg = (c: CampaignData) =>
         c.objective.includes("veículo") ||
         c.objective.includes("veiculo") ||
         c.objective.includes("Mensagens nos veículos") ||
-        (!isConsignado(c) && !isSales(c) && !isReachOrImpression(c) && !isProfile(c) && !isPage(c) && !isLink(c) && isVehicleContext);
+        (!isConsignado(c) && !isSales(c) && !isLeadForm(c) && !isReachOrImpression(c) && !isProfile(c) && !isPage(c) && !isLink(c) && isVehicleContext);
 
       const isGeneralMsg = (c: CampaignData) =>
-        (c.objective.includes("Mensagens") || c.objective.includes("WhatsApp") || c.objective.includes("Direct")) && !isCarMsg(c) && !isSales(c);
+        (c.objective.includes("Mensagens") || c.objective.includes("WhatsApp") || c.objective.includes("Direct")) && !isCarMsg(c) && !isLeadForm(c) && !isSales(c);
 
       const salesStdCampaigns = selected.filter(c => isSales(c) && !isConsignado(c));
       const carMsgCampaigns = selected.filter(c => isCarMsg(c));
+      const leadFormCampaigns = selected.filter(c => isLeadForm(c));
       const reachCampaigns = selected.filter(c => isReachOrImpression(c) && !isConsignado(c) && !isSales(c));
       const consignadoCampaigns = selected.filter(c => isConsignado(c));
       const profileCampaigns = selected.filter(c => isProfile(c) && !isReachOrImpression(c) && !isConsignado(c) && !isSales(c));
@@ -1528,6 +1540,7 @@ function RelatoriosPage() {
       const handledIds = new Set([
         ...salesStdCampaigns.map(c => c.id),
         ...carMsgCampaigns.map(c => c.id),
+        ...leadFormCampaigns.map(c => c.id),
         ...reachCampaigns.map(c => c.id),
         ...consignadoCampaigns.map(c => c.id),
         ...profileCampaigns.map(c => c.id),
@@ -1609,6 +1622,21 @@ function RelatoriosPage() {
         txt += ` Custo por conversa: ${formatUnitCostText(costMsg, leadsMsg, "Não calculável (0 conversas)")}\n`;
         if (reachMsg > 0) txt += ` Alcance: ${reachMsg.toLocaleString("pt-BR")}\n`;
         if (impsMsg > 0) txt += ` Impressões: ${impsMsg.toLocaleString("pt-BR")}\n`;
+        txt += `\n`;
+      }
+
+      // 2b. Cadastros / Formulários / Leads (separado de Mensagens)
+      if (leadFormCampaigns.length > 0) {
+        const costLeads = leadFormCampaigns.reduce((s, c) => s + c.cost, 0);
+        const totalLeads = leadFormCampaigns.reduce((s, c) => s + Number(c.conversions || 0), 0);
+        const reachLeads = leadFormCampaigns.reduce((s, c) => s + Number(c.reach || 0), 0);
+        const impsLeads = leadFormCampaigns.reduce((s, c) => s + Number(c.impressions || 0), 0);
+        txt += `*Campanha de Cadastros / Leads:*\n`;
+        txt += ` Investimento: ${fmtBRLWithSymbol(costLeads)}\n`;
+        txt += ` Total de cadastros / leads: ${totalLeads.toLocaleString("pt-BR")}\n`;
+        txt += ` Custo por cadastro (CPL): ${formatUnitCostText(costLeads, totalLeads, "Não calculável (0 leads)")}\n`;
+        if (reachLeads > 0) txt += ` Alcance: ${reachLeads.toLocaleString("pt-BR")}\n`;
+        if (impsLeads > 0) txt += ` Impressões: ${impsLeads.toLocaleString("pt-BR")}\n`;
         txt += `\n`;
       }
 

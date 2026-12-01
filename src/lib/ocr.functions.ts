@@ -51,20 +51,35 @@ Exemplo: Se o texto for "NC | RAISSA - MENSAGENS Edições não publicadas", ext
 Se for "6697 - Consignado", extraia "6697 - Consignado".
 Preserve maiúsculas, códigos numéricos, colchetes e símbolos reais da campanha.
 
-2. COLUNA DE RESULTADOS E RESULT_TYPE (PRIORIDADE ABSOLUTA):
-No Gerenciador de Anúncios do Meta Ads, logo abaixo de cada número na coluna "Resultados" e na coluna "Custo por resultado", existe SEMPRE um subtexto em cinza claro com a métrica real:
+2. COLUNA DE RESULTADOS, COLUNAS ESPECÍFICAS E RESULT_TYPE (PRIORIDADE ABSOLUTA):
+No Gerenciador de Anúncios do Meta Ads, podem existir:
+(A) A coluna padrão "Resultados" e "Custo por resultado" (com um subtexto em cinza claro logo abaixo do número indicando a métrica real).
+(B) Colunas específicas / personalizadas à direita na tabela, como:
+- "Conversas por mensagem iniciadas" e "Custo por conversa por mensagem iniciada"
+- "Compras" / "Compras no site" e "Custo por compra"
+- "Visualizações da página de destino" e "Custo por visualização da página de destino"
+- "Cadastros" / "Leads" e "Custo por cadastro"
+- "Visitas ao perfil do Instagram" e "Custo por visita ao perfil"
+
+REGRA CRÍTICA DE FOCO (NÃO USAR ENGAJAMENTO QUANDO HOUVER COLUNA ESPECÍFICA):
+- Se a coluna "Resultados" mostrar "Engajamentos com o post" / "Engajamentos com a publicação" / "Engajamento" (ou "—") E existir na tabela uma coluna específica de conversão/ação com valor para aquela campanha (ex: "Conversas por mensagem iniciadas" = 21 e "Custo por conversa por mensagem iniciada" = R$ 5,41; ou "Compras"; ou "Visualizações da página de destino"; ou "Cadastros"), IGNORE o engajamento e USE A COLUNA ESPECÍFICA como foco!
+  - Exemplo real: se a linha tem Resultados = "130 Engajamentos com o post", mas na coluna "Conversas por mensagem iniciadas" tem "21" e em "Custo por conversa por mensagem iniciada" tem "R$ 5,41", extraia OBRIGATORIAMENTE: conversions = 21, cpl = 5.41, result_type = "Conversas por mensagem iniciadas".
+- Se NÃO existirem colunas específicas adicionais no print, o foco continua sendo a coluna "Resultados" e "Custo por resultado".
+- Campanhas cujo objetivo/resultado real seja Alcance, Impressões, ThruPlay/Vídeo, Visitas ao Perfil do Instagram ou Visualizações da página de destino (distintas de mensagens) devem ser mantidas com seus respectivos result_types reais!
+
+Mapeamento de result_type:
 - "Visualizações da página de destino" (ou "Visualização da página de destino") → result_type = "Visualizações da página de destino"
 - "Visitas ao perfil do Instagram" (ou "Visita ao perfil do Instagram") → result_type = "Visitas ao perfil do Instagram"
 - "Conversas por mensagem iniciadas" (ou "Conversa por mensagem iniciada") → result_type = "Conversas por mensagem iniciadas"
 - "Compras no site" (ou "Compras") → result_type = "Compras no site"
 - "Cadastros" ou "Leads" → result_type = "Cadastros"
-- "Engajamentos com a publicação" → result_type = "Engajamento"
+- "Engajamentos com a publicação" / "Engajamentos com o post" → result_type = "Engajamento" (SOMENTE se não houver coluna específica de conversa/compra/cadastro/visualização para a campanha)
 - "Cliques no link" → result_type = "Cliques no link"
 - "Alcance" ou "Impressões" → result_type = "Alcance"
 - "Visualizações do vídeo" ou "ThruPlay" → result_type = "ThruPlay"
 
-REGRA DE PRECISÃO: NUNCA deduza pelo nome se houver texto em cinza abaixo do número. LEIA ESTRITAMENTE o texto em cinza da coluna Resultados/Custo por resultado!
-Caso a coluna Resultados mostre "—", busque o valor numérico na coluna lateral específica (Cliques no link, Alcance ou Impressões).
+REGRA DE PRECISÃO: NUNCA deduza pelo nome se houver texto em cinza abaixo do número ou coluna específica correspondente. LEIA ESTRITAMENTE os valores e subtextos visíveis!
+Caso a coluna Resultados mostre "—", busque o valor numérico na coluna específica ou na coluna lateral (Cliques no link, Alcance ou Impressões).
 
 3. DETECÇÃO DO CLIENTE / CONTA E PERÍODO:
 - Verifique se no topo há o seletor de conta de anúncios (ex: "pizzariabonne21", "AlfaCar", "NC Veículos", "Bm - Nc Agência Ofc") → preencha "account_name".
